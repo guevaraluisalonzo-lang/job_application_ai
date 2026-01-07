@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>AI Job Application Bot</title>
+    <style>
+        body { font-family: Arial, sans-serif; max-width: 800px; margin: 0 auto; padding: 20px; }
+        .section { margin: 30px 0; padding: 20px; border: 1px solid #ddd; border-radius: 8px; }
+        input { display: block; width: 100%; padding: 10px; margin: 10px 0; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box; }
+        button { background-color: #007bff; color: white; padding: 12px 24px; border: none; border-radius: 4px; cursor: pointer; font-size: 16px; }
+        button:hover { background-color: #0056b3; }
+        .status { margin: 20px 0; padding: 15px; background-color: #f8f9fa; border: 1px solid #dee2e6; border-radius: 4px; }
+    </style>
+</head>
+<body>
+    <h1>AI Job Application Bot</h1>
+    
+    <div class="section">
+        <h2>Configuration</h2>
+        <input type="text" id="apiKey" placeholder="OpenAI API Key">
+        <input type="text" id="name" placeholder="Full Name">
+        <input type="email" id="email" placeholder="Email">
+        <input type="text" id="phone" placeholder="Phone">
+        <input type="text" id="linkedin" placeholder="LinkedIn Profile">
+        <input type="text" id="resumePath" placeholder="Resume File Path">
+        <button onclick="saveConfig()">Save Configuration</button>
+    </div>
+
+    <div class="section">
+        <h2>Apply to Job</h2>
+        <input type="url" id="jobUrl" placeholder="Job Application URL">
+        <button onclick="applyToJob()">Start Application</button>
+    </div>
+
+    <div id="status" class="status" style="display:none;"></div>
+
+    <script>
+        const API_BASE = 'http://localhost:5000/api';
+
+        async function loadConfig() {
+            try {
+                const response = await fetch(`${API_BASE}/config`);
+                const config = await response.json();
+                document.getElementById('name').value = config.name || '';
+                document.getElementById('email').value = config.email || '';
+                document.getElementById('phone').value = config.phone || '';
+                document.getElementById('linkedin').value = config.linkedin || '';
+                document.getElementById('resumePath').value = config.resumePath || '';
+            } catch (error) {
+                showStatus('Failed to load config');
+            }
+        }
+
+        async function saveConfig() {
+            const config = {
+                apiKey: document.getElementById('apiKey').value,
+                name: document.getElementById('name').value,
+                email: document.getElementById('email').value,
+                phone: document.getElementById('phone').value,
+                linkedin: document.getElementById('linkedin').value,
+                resumePath: document.getElementById('resumePath').value
+            };
+
+            try {
+                await fetch(`${API_BASE}/config`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(config)
+                });
+                showStatus('Configuration saved!');
+            } catch (error) {
+                showStatus('Failed to save configuration');
+            }
+        }
+
+        async function applyToJob() {
+            const url = document.getElementById('jobUrl').value;
+            if (!url) {
+                showStatus('Please enter a job URL');
+                return;
+            }
+
+            try {
+                showStatus('Starting application...');
+                const response = await fetch(`${API_BASE}/apply`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ url })
+                });
+                const result = await response.json();
+                showStatus(result.message);
+            } catch (error) {
+                showStatus('Application failed');
+            }
+        }
+
+        function showStatus(message) {
+            const status = document.getElementById('status');
+            status.textContent = message;
+            status.style.display = 'block';
+        }
+
+        loadConfig();
+    </script>
+</body>
+</html>
